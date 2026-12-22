@@ -70,6 +70,8 @@ export const CardEditor = () => {
   const [pdfPageSize, setPdfPageSize] = useState<'a4' | 'letter'>('a4');
   const [pdfGutter, setPdfGutter] = useState(3);
   const [pdfCropMarks, setPdfCropMarks] = useState(true);
+  const [pdfBleed, setPdfBleed] = useState(0);
+  const [pdfDuplex, setPdfDuplex] = useState(false);
 
   // Undo / redo keyboard shortcuts (skip while typing in a field).
   useEffect(() => {
@@ -148,7 +150,11 @@ export const CardEditor = () => {
   };
 
   const handleExportPdf = () => {
-    const opts: PrintSheetOptions = { pageSize: pdfPageSize, gutterMm: pdfGutter, cropMarks: pdfCropMarks };
+    // US Letter needs the smaller margin to fit three rows of poker cards (3 x 88.9 mm).
+    const opts: PrintSheetOptions = {
+      pageSize: pdfPageSize, gutterMm: pdfGutter, cropMarks: pdfCropMarks, marginMm: pdfPageSize === 'letter' ? 3 : 6,
+      bleedMm: pdfBleed, duplexBacks: pdfDuplex, imageFormat: 'jpeg',
+    };
     setPdfOpen(false);
     toast.promise(exportProjectPdfLocalGenerated(project, opts), {
       loading: 'Building print sheet…', success: 'PDF downloaded', error: (e) => e?.message || 'Render failed',
@@ -558,6 +564,16 @@ export const CardEditor = () => {
               <div>
                 <Label className="text-xs text-muted-foreground">Gap (mm)</Label>
                 <Input type="number" min={0} step={0.5} value={pdfGutter} onChange={(e) => setPdfGutter(Math.max(0, +e.target.value))} />
+              </div>
+            </div>
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <Label className="text-xs text-muted-foreground">Bleed (mm)</Label>
+                <Input type="number" min={0} max={3} step={0.5} value={pdfBleed} onChange={(e) => setPdfBleed(Math.min(3, Math.max(0, +e.target.value)))} />
+              </div>
+              <div className="flex items-end gap-2 pb-2">
+                <Switch id="duplex-backs" checked={pdfDuplex} onCheckedChange={setPdfDuplex} />
+                <Label htmlFor="duplex-backs" className="text-xs text-muted-foreground cursor-pointer">Backs on their own pages (duplex, long-edge flip)</Label>
               </div>
             </div>
             <div className="flex items-center gap-2">
