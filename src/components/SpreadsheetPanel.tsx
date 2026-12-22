@@ -6,6 +6,7 @@ import { Label } from '@/components/ui/label';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Plus, Trash2, Link, Columns } from 'lucide-react';
 import { toast } from 'sonner';
+import { csvToRecords } from '@/lib/csv';
 
 export const SpreadsheetPanel = () => {
   const { projects, activeProjectId, activeSheetId, setRows, addRow, updateRow, removeRow } = useProjectStore();
@@ -47,21 +48,11 @@ export const SpreadsheetPanel = () => {
       const res = await fetch(csvUrl);
       if (!res.ok) throw new Error('Could not fetch sheet. Make sure it is published to the web.');
       const text = await res.text();
-      const lines = text.split('\n').map((l) => l.split(',').map((c) => c.replace(/^"|"$/g, '').trim()));
-      if (lines.length < 2) {
+      // Proper CSV parsing: Google's export quotes cells holding commas, quotes or newlines.
+      const { headers, records: imported } = csvToRecords(text);
+      if (imported.length < 1) {
         toast.error('Sheet is empty');
         return;
-      }
-
-      const headers = lines[0];
-      const imported: Record<string, string>[] = [];
-
-      for (let i = 1; i < lines.length; i++) {
-        const row: Record<string, string> = {};
-        headers.forEach((h, idx) => {
-          row[h] = lines[i][idx] ?? '';
-        });
-        imported.push(row);
       }
 
       setRows(activeProjectId, imported);
